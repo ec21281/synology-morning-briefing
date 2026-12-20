@@ -3,7 +3,7 @@ import logging
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from .calendar_ics import fetch_calendar_events
+from .calendar_ics import fetch_all_calendar_events
 from .news import fetch_keyword_news
 from .store import BriefingStore
 from .summarizer import (
@@ -41,8 +41,8 @@ class BriefingService:
         except Exception as exc:
             logger.warning("Weather fetch failed: %s", exc)
 
-        events, cal_errors = await fetch_calendar_events(
-            calendars=list(cfg.get("calendars") or []),
+        events, cal_errors = await fetch_all_calendar_events(
+            settings=cfg,
             target_date=today,
             timezone_name=self.timezone_name,
         )
@@ -188,14 +188,14 @@ class BriefingService:
             return "\n\n".join(parts)
 
         if cmd in ("/schedule", "일정"):
-            today_events, errs1 = await fetch_calendar_events(
-                calendars=list(cfg.get("calendars") or []),
+            today_events, errs1 = await fetch_all_calendar_events(
+                settings=cfg,
                 target_date=today,
                 timezone_name=self.timezone_name,
             )
             tomorrow = today + timedelta(days=1)
-            tm_events, errs2 = await fetch_calendar_events(
-                calendars=list(cfg.get("calendars") or []),
+            tm_events, errs2 = await fetch_all_calendar_events(
+                settings=cfg,
                 target_date=tomorrow,
                 timezone_name=self.timezone_name,
             )

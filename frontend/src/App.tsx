@@ -38,6 +38,7 @@ import {
   searchCity,
   sendBriefingNow,
   StatusResponse,
+  testNaverCalendar,
   testUmbrellaNow,
 } from "./api";
 
@@ -290,6 +291,24 @@ export default function App() {
   const removeCalendar = (idx: number) => {
     if (!form) return;
     setForm({ ...form, calendars: form.calendars.filter((_, i) => i !== idx) });
+  };
+
+  const handleTestNaverCalendar = async () => {
+    if (!form) return;
+    setBusyAction("naver");
+    try {
+      const res = await testNaverCalendar({
+        url: form.naver_caldav_url || "https://caldav.calendar.naver.com",
+        username: form.naver_caldav_username,
+        password: form.naver_caldav_password,
+      });
+      const listStr = res.calendars.length > 0 ? res.calendars.join(", ") : "기본 캘린더";
+      showToast("ok", `네이버 캘린더 연결 성공! 발견된 캘린더: ${listStr}`);
+    } catch (err) {
+      showToast("err", err instanceof Error ? err.message : "네이버 캘린더 연결 실패");
+    } finally {
+      setBusyAction(null);
+    }
   };
 
   if (!authChecked) {
@@ -802,63 +821,122 @@ export default function App() {
               </div>
             </section>
 
-            {/* 4. Google Calendar (.ics) */}
-            <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
+            {/* 4. Google + Naver Calendar */}
+            <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-5">
               <div className="flex items-center gap-2 text-rose-400">
                 <Calendar className="w-5 h-5" />
-                <h2 className="text-base font-semibold text-white">4. 구글 캘린더 연동 (.ics)</h2>
+                <h2 className="text-base font-semibold text-white">4. 구글 · 네이버 캘린더 통합 연동</h2>
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                PC 웹 <b>calendar.google.com</b> → 왼쪽 내 캘린더 옆 <code>⋮</code> → <b>설정 및 공유</b> → 아래쪽 <b>캘린더 통합</b> → <b>&quot;iCal 형식의 비공개 주소&quot;</b>를 복사해 붙여넣으세요. (여러 개 등록 가능)
-              </p>
 
-              {form.calendars.length > 0 && (
-                <div className="space-y-2">
-                  {form.calendars.map((cal, idx) => (
-                    <div
-                      key={`${cal.name}-${idx}`}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-medium text-white">{cal.name}</p>
-                        <p className="text-slate-400 truncate">{cal.url}</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => removeCalendar(idx)}
-                        className="p-1.5 text-slate-400 hover:text-rose-400 shrink-0"
-                        title="삭제"
+              {/* Google Calendar (.ics) */}
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold text-slate-200">구글 캘린더 (.ics 비공개 주소)</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  PC 웹 <b>calendar.google.com</b> → 왼쪽 내 캘린더 옆 <code>⋮</code> → <b>설정 및 공유</b> → 아래쪽 <b>캘린더 통합</b> → <b>&quot;iCal 형식의 비공개 주소&quot;</b>를 복사해 붙여넣으세요. (여러 개 등록 가능)
+                </p>
+
+                {form.calendars.length > 0 && (
+                  <div className="space-y-2">
+                    {form.calendars.map((cal, idx) => (
+                      <div
+                        key={`${cal.name}-${idx}`}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs"
                       >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
+                        <div className="min-w-0">
+                          <p className="font-medium text-white">{cal.name}</p>
+                          <p className="text-slate-400 truncate">{cal.url}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeCalendar(idx)}
+                          className="p-1.5 text-slate-400 hover:text-rose-400 shrink-0"
+                          title="삭제"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                <input
-                  type="text"
-                  value={newCalName}
-                  onChange={(e) => setNewCalName(e.target.value)}
-                  placeholder="캘린더 이름 (예: 개인, 가족)"
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-                />
-                <input
-                  type="url"
-                  value={newCalUrl}
-                  onChange={(e) => setNewCalUrl(e.target.value)}
-                  placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white md:col-span-2"
-                />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    value={newCalName}
+                    onChange={(e) => setNewCalName(e.target.value)}
+                    placeholder="캘린더 이름 (예: 구글 개인)"
+                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  />
+                  <input
+                    type="url"
+                    value={newCalUrl}
+                    onChange={(e) => setNewCalUrl(e.target.value)}
+                    placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"
+                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white md:col-span-2"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={addCalendar}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3.5 py-2 text-xs text-white"
+                >
+                  <Plus className="w-3.5 h-3.5" /> 구글 캘린더 추가
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={addCalendar}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3.5 py-2 text-xs text-white"
-              >
-                <Plus className="w-3.5 h-3.5" /> 캘린더 추가
-              </button>
+
+              {/* Naver Calendar (CalDAV) */}
+              <div className="space-y-3 border-t border-slate-800 pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-300">
+                    <input
+                      type="checkbox"
+                      checked={form.naver_caldav_enabled}
+                      onChange={(e) =>
+                        setForm({ ...form, naver_caldav_enabled: e.target.checked })
+                      }
+                      className="rounded accent-emerald-500 w-4 h-4"
+                    />
+                    네이버 캘린더 (CalDAV) 함께 연동
+                  </label>
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={handleTestNaverCalendar}
+                    className="rounded-xl border border-emerald-500/40 bg-emerald-950/40 hover:bg-emerald-900/50 px-3 py-1.5 text-xs font-medium text-emerald-200"
+                  >
+                    {busyAction === "naver" ? "연결 확인 중..." : "네이버 연결 테스트"}
+                  </button>
+                </div>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  네이버 2단계 인증 사용 시 일반 비밀번호 대신 <b>네이버 보안 설정 → 2단계 인증 → 애플리케이션 비밀번호 관리</b>에서 새로 발급한 전용 비밀번호를 입력하세요. 구글·네이버 양쪽 일정을 중복 제거 후 시간순으로 합쳐서 브리핑합니다.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">네이버 아이디 (@naver.com 제외)</label>
+                    <input
+                      type="text"
+                      value={form.naver_caldav_username}
+                      onChange={(e) =>
+                        setForm({ ...form, naver_caldav_username: e.target.value })
+                      }
+                      placeholder="예: mynaverid"
+                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">네이버 애플리케이션 비밀번호</label>
+                    <input
+                      type="password"
+                      value={form.naver_caldav_password}
+                      onChange={(e) =>
+                        setForm({ ...form, naver_caldav_password: e.target.value })
+                      }
+                      placeholder="발급받은 앱 비밀번호 입력"
+                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                    />
+                  </div>
+                </div>
+              </div>
             </section>
 
             {/* 5. Gemini AI Summary (Optional) */}

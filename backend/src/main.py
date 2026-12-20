@@ -17,6 +17,7 @@ from .auth import (
     verify_session_token,
 )
 from .briefing_service import BriefingService
+from .calendar_ics import NAVER_CALDAV_DEFAULT_URL, test_naver_caldav
 from .config import config
 from .scheduler import BriefingScheduler
 from .store import BriefingStore
@@ -128,6 +129,10 @@ class SettingsPayload(BaseModel):
     news_keywords: list[str] = Field(default_factory=lambda: ["AI", "IT", "경제"])
     news_per_keyword: int = Field(default=3, ge=1, le=10)
     calendars: list[CalendarItem] = Field(default_factory=list)
+    naver_caldav_enabled: bool = False
+    naver_caldav_url: str = NAVER_CALDAV_DEFAULT_URL
+    naver_caldav_username: str = ""
+    naver_caldav_password: str = ""
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
     use_ai_summary: bool = True
@@ -176,6 +181,24 @@ async def detect_chat_id(req: DetectChatIdRequest):
         if telegram_bot.recent_chats:
             return {"items": list(telegram_bot.recent_chats.values())}
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+class TestNaverCalendarRequest(BaseModel):
+    url: str = NAVER_CALDAV_DEFAULT_URL
+    username: str
+    password: str
+
+
+@app.post("/api/calendar/test-naver", dependencies=[Depends(require_auth)])
+async def api_test_naver_calendar(req: TestNaverCalendarRequest):
+    try:
+        cal_names = await test_naver_caldav(req.url, req.username, req.password)
+        return {"ok": True, "calendars": cal_names}
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"네이버 캘린더 연결 실패: {exc} (2단계 인증 사용 시 반드시 '애플리케이션 비밀번호'를 입력해 주세요.)",
+        ) from exc
 
 
 @app.post("/api/briefing/preview", dependencies=[Depends(require_auth)])

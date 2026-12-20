@@ -16,6 +16,10 @@ export interface BriefingSettings {
   news_keywords: string[];
   news_per_keyword: number;
   calendars: CalendarConfig[];
+  naver_caldav_enabled: boolean;
+  naver_caldav_url: string;
+  naver_caldav_username: string;
+  naver_caldav_password: string;
   telegram_bot_token: string;
   telegram_chat_id: string;
   use_ai_summary: boolean;
@@ -123,6 +127,20 @@ export async function detectChatId(botToken: string): Promise<{ items: DetectedC
     headers: { "Content-Type": "application/json" },
     credentials: "same-origin",
     body: JSON.stringify({ bot_token: botToken }),
+  });
+  return handleJson(res);
+}
+
+export async function testNaverCalendar(payload: {
+  url: string;
+  username: string;
+  password: string;
+}): Promise<{ ok: boolean; calendars: string[] }> {
+  const res = await fetch("/api/calendar/test-naver", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify(payload),
   });
   return handleJson(res);
 }
