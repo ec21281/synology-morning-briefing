@@ -101,6 +101,7 @@ export default function App() {
   const [newCalName, setNewCalName] = useState("");
   const [newCalUrl, setNewCalUrl] = useState("");
   const [detectedChats, setDetectedChats] = useState<DetectedChat[]>([]);
+  const [naverTestMsg, setNaverTestMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const showToast = (kind: "ok" | "err", text: string) => {
     setToast({ kind, text });
@@ -296,6 +297,7 @@ export default function App() {
   const handleTestNaverCalendar = async () => {
     if (!form) return;
     setBusyAction("naver");
+    setNaverTestMsg(null);
     try {
       const res = await testNaverCalendar({
         url: form.naver_caldav_url || "https://caldav.calendar.naver.com",
@@ -303,9 +305,13 @@ export default function App() {
         password: form.naver_caldav_password,
       });
       const listStr = res.calendars.length > 0 ? res.calendars.join(", ") : "기본 캘린더";
-      showToast("ok", `네이버 캘린더 연결 성공! 발견된 캘린더: ${listStr}`);
+      const msg = `연결 성공! 발견된 네이버 캘린더: ${listStr}`;
+      setNaverTestMsg({ ok: true, text: msg });
+      showToast("ok", msg);
     } catch (err) {
-      showToast("err", err instanceof Error ? err.message : "네이버 캘린더 연결 실패");
+      const msg = err instanceof Error ? err.message : "네이버 캘린더 연결 실패";
+      setNaverTestMsg({ ok: false, text: msg });
+      showToast("err", msg);
     } finally {
       setBusyAction(null);
     }
@@ -415,22 +421,26 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Container */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-5">
-        {toast && (
+      {/* Floating Toast (always visible regardless of scroll position) */}
+      {toast && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-xl">
           <div
-            className={`rounded-xl border px-4 py-3 text-sm flex items-center justify-between gap-2 ${
+            className={`rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur-md flex items-center justify-between gap-2 ${
               toast.kind === "ok"
-                ? "border-emerald-500/40 bg-emerald-950/50 text-emerald-200"
-                : "border-rose-500/40 bg-rose-950/50 text-rose-200"
+                ? "border-emerald-500/50 bg-emerald-950/95 text-emerald-100"
+                : "border-rose-500/50 bg-rose-950/95 text-rose-100"
             }`}
           >
             <span>{toast.text}</span>
-            <button type="button" onClick={() => setToast(null)}>
+            <button type="button" onClick={() => setToast(null)} className="shrink-0">
               <X className="w-4 h-4" />
             </button>
           </div>
-        )}
+        </div>
+      )}
+
+      {/* Main Container */}
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-5">
 
         {/* ==================== TAB 1: DASHBOARD ==================== */}
         {activeTab === "dashboard" && (
@@ -936,6 +946,17 @@ export default function App() {
                     />
                   </div>
                 </div>
+                {naverTestMsg && (
+                  <div
+                    className={`rounded-xl border px-3 py-2 text-xs ${
+                      naverTestMsg.ok
+                        ? "border-emerald-500/40 bg-emerald-950/40 text-emerald-200"
+                        : "border-rose-500/40 bg-rose-950/40 text-rose-200"
+                    }`}
+                  >
+                    {naverTestMsg.text}
+                  </div>
+                )}
               </div>
             </section>
 
