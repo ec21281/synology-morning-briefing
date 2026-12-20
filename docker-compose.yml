@@ -1,0 +1,16 @@
+version: "2.4"
+
+services:
+  briefing:
+    image: ghcr.io/${GHCR_OWNER:-ec21281}/nas-morning-briefing:${IMAGE_TAG:-latest}
+    container_name: morning-briefing
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8766}:8000"
+    environment:
+      DATA_DIR: /data
+      APP_PASSWORD: ${APP_PASSWORD:-}
+      TZ: Asia/Seoul
+    volumes:
+      - ./data:/data
+    mem_limit: 512m
